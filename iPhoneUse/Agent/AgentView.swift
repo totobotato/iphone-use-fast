@@ -306,9 +306,6 @@ struct AgentView: View {
 
     private var composer: some View {
         composerGlass
-            .sensoryFeedback(.start, trigger: voice.state) { (_, new) -> Bool in new == .recording }
-            .sensoryFeedback(.stop, trigger: voice.state) { (old, _) -> Bool in old == .recording }
-            .sensoryFeedback(.error, trigger: voice.error) { (_, new) -> Bool in new != nil }
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
             .onChange(of: agent.question) { _, question in
