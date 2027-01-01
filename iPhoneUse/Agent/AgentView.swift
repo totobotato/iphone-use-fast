@@ -296,14 +296,19 @@ struct AgentView: View {
         .padding(.leading, 8)
     }
 
-    private var composer: some View {
-        composerRow
-            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+    private var composerGlass: some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        return composerRow
+            .contentShape(shape)
             .onTapGesture { composerFocused = true }
-            .glass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .sensoryFeedback(.start, trigger: voice.state) { _, new in new == .recording }
-            .sensoryFeedback(.stop, trigger: voice.state) { old, _ in old == .recording }
-            .sensoryFeedback(.error, trigger: voice.error) { _, new in new != nil }
+            .glass(in: shape)
+    }
+
+    private var composer: some View {
+        composerGlass
+            .sensoryFeedback(.start, trigger: voice.state) { (_, new) -> Bool in new == .recording }
+            .sensoryFeedback(.stop, trigger: voice.state) { (old, _) -> Bool in old == .recording }
+            .sensoryFeedback(.error, trigger: voice.error) { (_, new) -> Bool in new != nil }
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
             .onChange(of: agent.question) { _, question in
