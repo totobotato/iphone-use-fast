@@ -1,0 +1,54 @@
+name: Build Unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download prebuilt libidevice_ffi.a
+        run: |
+          curl -fsSL -L \
+            "https://github.com/EliotAndres/iphone-use-app/releases/download/v0.2/libidevice_ffi.a" \
+            -o iPhoneUse/idevice/libidevice_ffi.a
+          ls -lh iPhoneUse/idevice/libidevice_ffi.a
+
+      - name: Select latest Xcode
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          echo "Using $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+
+      - name: Build iPhoneUse (unsigned, free Apple ID)
+        run: |
+          xcodebuild -project iPhoneUse.xcodeproj \
+            -scheme iPhoneUse \
+            -configuration Release \
+            -destination generic/platform=iOS \
+            -derivedDataPath .build/dd \
+            BUILTIN_VPN=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          OUT=.build/release
+          rm -rf "$OUT"
+          mkdir -p "$OUT/Payload"
+          cp -R .build/dd/Build/Products/Release-iphoneos/iPhoneUse.app "$OUT/Payload/"
+          rm -rf "$OUT/Payload/iPhoneUse.app/PlugIns/TunnelProvider.appex"
+          (cd "$OUT" && zip -qry iphone-use-fast.ipa Payload && rm -rf Payload)
+          ls -lh "$OUT/iphone-use-fast.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iphone-use-fast-ipa
+          path: .build/release/iphone-use-fast.ipa
