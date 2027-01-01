@@ -299,15 +299,10 @@ final class PhoneAgent: ObservableObject {
         let stamped = (thought.map { "\(time) · \($0)\n" } ?? "") + "\(time) \(line)\n"
         var entry = ChatEntry(kind: kind, text: text ?? line, thought: thought)
         entry.touches = touches
-        if let image {
-            try? FileManager.default.createDirectory(at: ChatEntry.shotsURL, withIntermediateDirectories: true)
-            entry.shot = (try? image.write(to: entry.shotURL)) != nil
-        }
         await MainActor.run { [entry] in
             self.log += stamped
             self.entries.append(entry)
             self.updateActivity(line: line, step: step)
-            self.saveLiveRun()
         }
         if let handle = try? FileHandle(forWritingTo: Self.logURL) {
             handle.seekToEndOfFile()
@@ -323,12 +318,7 @@ final class PhoneAgent: ObservableObject {
         let device = DeviceSession.shared
         await say("task: \(prompt)", as: .user, text: prompt)
 
-        let apps: [String: String]
-        do {
-            apps = try device.getAllApps()
-        } catch {
-            return "error: no tunnel: \(error.localizedDescription)"
-        }
+        var apps: [String: String]?
         var messages = Decide.firstMessages(task: prompt, config: config)
         do {
             try LiveScreen.shared.start(device)
@@ -381,7 +371,6 @@ final class PhoneAgent: ObservableObject {
                       touches: touches.isEmpty ? nil : touches)
 
             if name == "done" {
-                try? device.agentLaunch(bundleID: Bundle.main.bundleIdentifier ?? "")
                 // Models sometimes put the answer in their message and leave the summary empty.
                 let summary = (args["summary"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? thought ?? ""
                 return "done: \(summary)"
@@ -398,7 +387,10 @@ final class PhoneAgent: ObservableObject {
             }
             let result: String
             do {
-                try Self.perform(name, args, imageSize: image.size, apps: apps, device: device)
+                if name == "open_app", apps == nil {
+                    apps = try device.getAllApps()
+                }
+                try Self.perform(name, args, imageSize: image.size, apps: apps ?? [:], device: device)
                 result = "ok"
             } catch {
                 result = "error: \(error.localizedDescription)"

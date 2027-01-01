@@ -108,14 +108,14 @@ enum Decide {
     static func complete(messages: [[String: Any]], config: LLMConfig) async throws -> (reply: [String: Any], tier: String) {
         var request = URLRequest(url: config.chatURL)
         request.httpMethod = "POST"
-        request.timeoutInterval = 90
+        request.timeoutInterval = 15
         if !config.apiKey.isEmpty { request.setValue("Bearer \(config.apiKey)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         var body: [String: Any] = [
             "model": config.model,
             "messages": messages,
             "tools": tools,
-            "tool_choice": "auto",
+            "tool_choice": "required",
             "max_tokens": 256,
         ]
         // Faster, pricier serving where the model has it (e.g. Claude Opus 5); ignored elsewhere.

@@ -85,7 +85,7 @@ final class LLMSettings: ObservableObject {
         self.provider = provider
         customURL = defaults.string(forKey: "llmCustomURL") ?? ""
         model = defaults.string(forKey: "agentModelID") ?? Self.defaultModel
-        maxSteps = defaults.object(forKey: "agentMaxSteps") as? Int ?? 40
+        maxSteps = defaults.object(forKey: "agentMaxSteps") as? Int ?? 200
         fastTier = defaults.object(forKey: "llmFastTier") as? Bool ?? true
         systemPrompt = defaults.string(forKey: "agentSystemPrompt") ?? Self.defaultSystemPrompt
         apiKey = Keychain.get("apiKey.\(provider.rawValue)") ?? ""
