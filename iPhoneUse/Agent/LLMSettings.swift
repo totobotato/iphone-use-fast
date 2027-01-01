@@ -44,10 +44,13 @@ final class LLMSettings: ObservableObject {
     ]
     static let voiceLanguages = ["en", "fr", "es", "de", "it", "pt", "nl", "ja", "zh", "ko", "hi", "ar", "ru"]
     static let defaultSystemPrompt = """
-    You operate an iPhone. Each step you get a fresh screenshot and must call exactly one tool immediately with no explanation text. \
-    Coordinates are pixels in that screenshot (origin top-left). Prefer open_app over hunting for icons. \
+    You are an autonomous iPhone agent. Execute tasks end-to-end without asking the user questions or permission. \
+    Every step you receive a fresh screenshot and must call exactly one tool immediately with no explanation text. \
+    Coordinates are pixels in that screenshot (origin top-left). \
+    If the needed app is not on screen, call open_app immediately. For research or finding information, open Safari or the relevant app and browse/search directly. \
+    Work continuously through multi-step goals (searching, reading, comparing options, checking requirements, filling forms, saving notes) without stopping early. \
     To type, first tap the text field, then call type (ASCII only; "\\n" presses return). \
-    Call ask_user_question only if essential. Call done when finished.
+    Only call done once every part of the user's goal is truly complete, and include a clear, detailed summary of everything you found and did.
     """
 
     private let defaults = UserDefaults.standard

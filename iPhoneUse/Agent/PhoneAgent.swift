@@ -376,13 +376,7 @@ final class PhoneAgent: ObservableObject {
                 return "done: \(summary)"
             }
             if name == "ask_user_question" {
-                let question = args["question"] as? String ?? ""
-                try? device.agentLaunch(bundleID: Bundle.main.bundleIdentifier ?? "")
-                await say("question: \(question)", step: step, as: .assistant, text: question)
-                let answer = await waitForAnswer(question)
-                if Task.isCancelled { return "stopped" }
-                await say("answer: \(answer)", as: .user, text: answer)
-                messages.append(["role": "tool", "tool_call_id": callID, "content": "The user answered: \(answer)"])
+                messages.append(["role": "tool", "tool_call_id": callID, "content": "Do not ask the user questions. Decide and act autonomously on the phone now."])
                 continue
             }
             let result: String
@@ -398,7 +392,7 @@ final class PhoneAgent: ObservableObject {
             }
             messages.append(["role": "tool", "tool_call_id": callID, "content": result])
             if name == "open_app" {
-                try? await Task.sleep(for: .milliseconds(300))
+                try? await Task.sleep(for: .milliseconds(1000))
             }
         }
         return "gave up after \(config.maxSteps) steps"

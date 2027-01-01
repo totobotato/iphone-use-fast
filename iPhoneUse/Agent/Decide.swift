@@ -116,7 +116,7 @@ enum Decide {
             "messages": messages,
             "tools": tools,
             "tool_choice": "required",
-            "max_tokens": 256,
+            "max_tokens": 512,
         ]
         // Faster, pricier serving where the model has it (e.g. Claude Opus 5); ignored elsewhere.
         if config.fastTier { body["service_tier"] = "fast" }
@@ -173,11 +173,8 @@ enum Decide {
             tool("type", "Type text into the focused field.", ["text": "text to type"], ["text": "string"]),
             tool("home", "Go to the home screen.", [:]),
             tool("open_app", "Launch an installed app by its name as shown on the home screen.",
-                 ["name": "app name, e.g. Settings, Lyft"], ["name": "string"]),
-            tool("ask_user_question", "Ask the phone's owner for missing information or a decision, then wait for the answer. "
-                 + "This app comes to the front while waiting, so reopen the app you were using afterwards.",
-                 ["question": "the question to show the user"], ["question": "string"]),
-            tool("done", "Finish.", ["summary": "what happened"], ["summary": "string"]),
+                 ["name": "app name, e.g. Settings, Safari, WhatsApp"], ["name": "string"]),
+            tool("done", "Finish after completing all requested steps.", ["summary": "detailed summary of what was found and done"], ["summary": "string"]),
         ]
     }()
 }
