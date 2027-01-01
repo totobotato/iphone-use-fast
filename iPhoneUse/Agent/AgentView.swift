@@ -255,44 +255,60 @@ struct AgentView: View {
         composerEnabled && (voice.state == .recording || voice.state == .idle && !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     }
 
-    private var composer: some View {
+    @ViewBuilder
+    private var composerField: some View {
+        if voice.state == .idle {
+            let placeholder: String = agent.question == nil ? "Ask anything" : "Answer"
+            TextField(placeholder, text: $prompt, axis: .vertical)
+                .lineLimit(1...6)
+                .focused($composerFocused)
+                .frame(minHeight: 34)
+                .padding(.leading, 6)
+        } else {
+            Waveform(meter: voice.meter, transcribing: voice.state == .transcribing)
+        }
+    }
+
+    private var sendButton: some View {
+        let fill: Color = canSend ? Color.primary : Color.secondary.opacity(0.4)
+        let label: String = agent.question == nil ? "Send" : "Send answer"
+        return Button(action: send) {
+            Image(systemName: "arrow.up")
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Color(.systemBackground))
+                .frame(width: 34, height: 34)
+                .background(Circle().fill(fill))
+        }
+        .disabled(!canSend)
+        .accessibilityLabel(label)
+    }
+
+    private var composerRow: some View {
         HStack(alignment: .bottom, spacing: 8) {
-            if voice.state == .idle {
-                TextField(agent.question == nil ? "Ask anything" : "Answer", text: $prompt, axis: .vertical)
-                    .lineLimit(1...6)
-                    .focused($composerFocused)
-                    .frame(minHeight: 34)
-                    .padding(.leading, 6)
-            } else {
-                Waveform(meter: voice.meter, transcribing: voice.state == .transcribing)
-            }
+            composerField
             if composerEnabled && live.state == .off {
                 MicButton(voice: voice, enabled: llm.voiceAvailable) { finishVoice(send: $0) }
             }
-            Button(action: send) {
-                Image(systemName: "arrow.up")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color(.systemBackground))
-                    .frame(width: 34, height: 34)
-                    .background(Circle().fill(canSend ? Color.primary : Color.secondary.opacity(0.4)))
-            }
-            .disabled(!canSend)
-            .accessibilityLabel(agent.question == nil ? "Send" : "Send answer")
+            sendButton
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 10)
         .padding(.leading, 8)
-        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .onTapGesture { composerFocused = true }
-        .glass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .sensoryFeedback(.start, trigger: voice.state) { _, new in new == .recording }
-        .sensoryFeedback(.stop, trigger: voice.state) { old, _ in old == .recording }
-        .sensoryFeedback(.error, trigger: voice.error) { _, new in new != nil }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 8)
-        .onChange(of: agent.question) { _, question in
-            if question != nil { openRun = nil; setMenu(false); composerFocused = true }
-        }
+    }
+
+    private var composer: some View {
+        composerRow
+            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .onTapGesture { composerFocused = true }
+            .glass(in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .sensoryFeedback(.start, trigger: voice.state) { _, new in new == .recording }
+            .sensoryFeedback(.stop, trigger: voice.state) { old, _ in old == .recording }
+            .sensoryFeedback(.error, trigger: voice.error) { _, new in new != nil }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 8)
+            .onChange(of: agent.question) { _, question in
+                if question != nil { openRun = nil; setMenu(false); composerFocused = true }
+            }
     }
 
     // Every run starts fresh for the model, so sending always opens the live chat.
