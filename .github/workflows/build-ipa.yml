@@ -12,19 +12,21 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download prebuilt libidevice_ffi.a
-        run: |
-          curl -fsSL -L \
-            "https://github.com/EliotAndres/iphone-use-app/releases/download/v0.2/libidevice_ffi.a" \
-            -o iPhoneUse/idevice/libidevice_ffi.a
-          ls -lh iPhoneUse/idevice/libidevice_ffi.a
-
       - name: Select latest Xcode
         run: |
           XCODE_APP=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
           echo "Using $XCODE_APP"
           sudo xcode-select -s "$XCODE_APP"
           xcodebuild -version
+
+      - name: Set up Rust for iOS
+        run: |
+          rustup target add aarch64-apple-ios
+
+      - name: Build libidevice_ffi.a (with LiveScreen patch)
+        run: |
+          scripts/build-idevice.sh
+          ls -lh iPhoneUse/idevice/libidevice_ffi.a
 
       - name: Build iPhoneUse (unsigned, free Apple ID)
         run: |
